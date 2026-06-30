@@ -7,27 +7,26 @@
  * - Responsive Design: Uses Tailwind's grid system to adapt layout from mobile to desktop.
  * - Brand Messaging: Highlights key value propositions (Speed, Efficiency, Intelligence).
  */
-import { Link, useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import { Clock, Sparkles, ArrowRight, CheckCircle, User, Building2, Shield } from 'lucide-react';
 import Loader from '../components/Loader';
 import { useAuth } from '../contexts/useAuth';
 
 export default function LandingPage() {
     const { user, initializing } = useAuth();
-    const navigate = useNavigate();
 
-    // Redirect logged-in users immediately (before render)
-    useEffect(() => {
-        if (user) {
-            navigate('/dashboard', { replace: true });
-        }
-    }, [user, navigate]);
+    // Logged-in users should never see any landing-page content, not even a
+    // loader: redirect during render via <Navigate>, so the router swaps to
+    // /dashboard before this component paints anything (no flash).
+    if (user) {
+        return <Navigate to="/dashboard" replace />;
+    }
 
-    // Show neutral loader during auth check or while redirecting logged-in users
-    // (avoid showing the landing page skeleton to authenticated users)
-    if (initializing || user) {
-        return <Loader variant="simple" />;
+    // Still resolving auth state but destination unknown yet: show the
+    // landing page's own skeleton (matches the page that will actually render
+    // if it turns out there's no logged-in user).
+    if (initializing) {
+        return <Loader variant="landing" />;
     }
 
     return (

@@ -46,7 +46,7 @@ async function getEscalationRecipients(supabase: any, department: string | null)
         const { data: admins, error: adminError } = await supabase
             .from('profiles')
             .select('email, full_name, role, department')
-            .eq('role', 'admin')
+            .eq('role', 'it_admin')
 
         if (!adminError && admins) {
             recipients.push(...(admins as Profile[]).map((a) => ({
@@ -84,7 +84,7 @@ async function getEscalationRecipients(supabase: any, department: string | null)
     // Add fallback if no recipients found
     if (recipients.length === 0) {
         const fallbackEmail = Deno.env.get('ADMIN_EMAIL') || 'admin@example.com'
-        recipients.push({ email: fallbackEmail, name: 'System Admin', role: 'admin' })
+        recipients.push({ email: fallbackEmail, name: 'System Admin', role: 'it_admin' })
     }
 
     return recipients

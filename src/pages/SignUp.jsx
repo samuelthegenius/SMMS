@@ -76,6 +76,17 @@ export default function SignUp() {
 		localStorage.removeItem(SIGNUP_STORAGE_KEY);
 	};
 
+	// Record a failed signup so checkRateLimit can actually lock out abuse
+	const recordFailedAttempt = () => {
+		let attempts = 0;
+		try { attempts = JSON.parse(localStorage.getItem(SIGNUP_STORAGE_KEY) || '{}').attempts || 0; } catch { /* corrupted storage */ }
+		const newAttempts = attempts + 1;
+		localStorage.setItem(SIGNUP_STORAGE_KEY, JSON.stringify({
+			attempts: newAttempts,
+			lockoutTime: newAttempts >= MAX_SIGNUP_ATTEMPTS ? Date.now() + SIGNUP_LOCKOUT_MS : null
+		}));
+	};
+
     const handleSignUp = async (e) => {
         e.preventDefault();
 
@@ -158,6 +169,7 @@ export default function SignUp() {
             toast.success('Account created successfully! You can now sign in.');
             navigate('/login');
         } catch (error) {
+            recordFailedAttempt();
             toast.error(error.message || 'Failed to create account. Please try again.');
         } finally {
             signingUpRef.current = false;

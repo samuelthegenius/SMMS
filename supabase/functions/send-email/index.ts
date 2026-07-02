@@ -290,9 +290,16 @@ serve(async (req: Request) => {
 
     } catch (error: unknown) {
         const errMsg = error instanceof Error ? error.message : String(error)
-        return new Response(JSON.stringify({ error: errMsg || 'Internal server error' }), {
+        // Log full detail server-side, but never relay raw third-party/config
+        // error text (e.g. EmailJS responses) to the client.
+        console.error('send-email error:', errMsg)
+        const isRateLimit = errMsg?.includes('Rate limit')
+        const clientMessage = isRateLimit
+            ? 'Rate limit exceeded. Please try again later.'
+            : 'Failed to process email request.'
+        return new Response(JSON.stringify({ error: clientMessage }), {
             headers: { ...corsHeaders(req.headers.get('origin') || ''), 'Content-Type': 'application/json' },
-            status: errMsg?.includes('Rate limit') ? 429 : 400,
+            status: isRateLimit ? 429 : 400,
         })
     }
 })

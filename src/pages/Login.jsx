@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link, Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/Button';
@@ -33,7 +33,6 @@ export default function Login() {
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [loginError, setLoginError] = useState('');
-    const navigate = useNavigate();
 
     if (initializing) {
         return <Loader variant="auth-login" />;
@@ -102,7 +101,7 @@ export default function Login() {
         // Client-side rate limit check
         try {
             checkRateLimit();
-        } catch (error) {
+        } catch {
             const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
             const minutesLeft = stored.lockoutTime ? Math.ceil((stored.lockoutTime - Date.now()) / 60000) : 5;
             setLoginError(`Too many attempts. Try again in ${minutesLeft} minute${minutesLeft === 1 ? '' : 's'}.`);

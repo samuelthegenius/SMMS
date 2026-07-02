@@ -98,26 +98,6 @@ export async function autoCategorizeWithFallback(title, description = '', facili
   }
 }
 
-// Keyword-based priority detection (client-side fallback)
-function detectPriorityFromText(title, description) {
-  const text = (title + ' ' + description).toLowerCase();
-
-  const highKeywords = [
-    'emergency', 'urgent', 'critical', 'dangerous', 'hazard', 'safety', 'fire', 'flood', 'leak', 'water leak',
-    'power outage', 'no electricity', 'electrical hazard', 'shock', 'sparking', 'smoke', 'burning',
-    'gas leak', 'carbon monoxide', 'broken glass', 'injury', 'fallen', 'collapsed', 'blocked exit',
-    'no heat', 'no heating', 'freezing', 'extreme cold', 'no ac', 'no cooling', 'extreme heat',
-    'security', 'intruder', 'break-in', 'theft', 'vandalism', 'broken lock', 'door stuck'
-  ];
-
-  const highMatches = highKeywords.filter(kw => text.includes(kw.toLowerCase()));
-  if (highMatches.length > 0) {
-    return { priority: 'High', reason: `Urgency detected: ${highMatches[0]}` };
-  }
-
-  return { priority: 'Medium', reason: 'No urgent indicators detected' };
-}
-
 // ============================================================================
 // AI CHAT ASSISTANT FUNCTIONS
 // ============================================================================

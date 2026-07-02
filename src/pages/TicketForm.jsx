@@ -291,10 +291,11 @@ export default function TicketForm() {
         setPendingSubmit(false);
     }, []);
 
-    // View existing duplicate ticket
+    // View existing duplicate ticket — there is no /ticket/:id route, so go to
+    // the dashboard and let it auto-open the ticket details modal.
     const handleViewExistingTicket = useCallback(() => {
         if (duplicateInfo?.similar_ticket_id) {
-            navigate(`/ticket/${duplicateInfo.similar_ticket_id}`);
+            navigate('/dashboard', { state: { openTicketId: duplicateInfo.similar_ticket_id } });
         }
     }, [duplicateInfo, navigate]);
 

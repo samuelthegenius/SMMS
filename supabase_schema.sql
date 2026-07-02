@@ -792,6 +792,43 @@ CREATE TRIGGER on_satisfaction_feedback
     FOR EACH ROW
     EXECUTE FUNCTION handle_satisfaction_feedback();
 
+-- Prevent non-admin users from escalating privileges or altering their identity
+-- by changing role / email / identification_number on their own profile.
+-- This replaces the (invalid) OLD.* references that RLS policies cannot use.
+CREATE OR REPLACE FUNCTION enforce_profile_update_rules()
+RETURNS trigger AS $$
+DECLARE
+    v_actor_role text;
+    v_uid uuid := auth.uid();
+BEGIN
+    -- Service role / internal contexts (no auth.uid()) bypass these checks.
+    IF v_uid IS NULL THEN RETURN NEW; END IF;
+
+    SELECT role INTO v_actor_role FROM profiles WHERE id = v_uid;
+
+    -- IT admins may change any of these fields.
+    IF v_actor_role = 'it_admin' THEN RETURN NEW; END IF;
+
+    -- Everyone else may not change their role, email, or identification number.
+    IF NEW.role IS DISTINCT FROM OLD.role THEN
+        RAISE EXCEPTION 'You are not permitted to change your role.';
+    END IF;
+    IF NEW.email IS DISTINCT FROM OLD.email THEN
+        RAISE EXCEPTION 'You are not permitted to change your email.';
+    END IF;
+    IF NEW.identification_number IS DISTINCT FROM OLD.identification_number THEN
+        RAISE EXCEPTION 'You are not permitted to change your identification number.';
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE TRIGGER enforce_profile_rules
+    BEFORE UPDATE ON profiles
+    FOR EACH ROW
+    EXECUTE FUNCTION enforce_profile_update_rules();
+
 -- ============================================================================
 -- 7. ROW LEVEL SECURITY (RLS)
 -- ============================================================================
@@ -828,16 +865,14 @@ CREATE POLICY "Users can insert own profile"
     TO authenticated
     WITH CHECK (auth.uid() = id);
 
+-- NOTE: PostgreSQL RLS policies cannot reference OLD/NEW. Immutability of
+-- email/role/identification_number for self-updates is enforced by the
+-- enforce_profile_update_rules() BEFORE UPDATE trigger defined below.
 CREATE POLICY "Users can update own profile"
     ON profiles FOR UPDATE
     TO authenticated
     USING (auth.uid() = id)
-    WITH CHECK (
-        auth.uid() = id AND
-        email = OLD.email AND
-        role = OLD.role AND
-        identification_number = OLD.identification_number
-    );
+    WITH CHECK (auth.uid() = id);
 
 CREATE POLICY "Admins can update all profiles"
     ON profiles FOR UPDATE

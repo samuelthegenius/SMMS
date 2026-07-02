@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/useAuth';
 import { CheckCircle, MapPin, AlertTriangle, Play, CheckSquare, Clock, User, Plus, MessageSquare, Eye, Star, TrendingUp, Award, Wrench as WrenchIcon, Upload, X, Image } from 'lucide-react';
@@ -20,13 +20,6 @@ export default function TechnicianDashboard() {
     const isStaff = profile?.role === 'staff';
     const userDepartment = profile?.department;
 
-    console.log('[TECH_DBG] Init:', { 
-        userId: user?.id, 
-        role: profile?.role, 
-        isPorter, isTechnician, isSRC, isStaff, 
-        department: userDepartment,
-        profileId: profile?.id 
-    });
     // Staff verify tickets in their department, SRC verifies all, Porters verify hostel
     const canVerify = isPorter || isSRC || isStaff;
     const [selectedTicket, setSelectedTicket] = useState(null);
@@ -94,21 +87,17 @@ export default function TechnicianDashboard() {
                 .neq('status', 'Resolved');
         }
 
-        console.log('[TECH_DBG] fetchJobs sending query, userId:', user?.id, 'role:', profile?.role);
         const { data, error } = await query.order('priority', { ascending: false });
-        console.log('[TECH_DBG] fetchJobs result:', { dataLength: data?.length, error, firstRow: data?.[0] });
         if (error) throw error;
         const enriched = await Promise.all(data.map(async (ticket) => ({
             ...ticket,
             reporter: await fetchReporterProfile(ticket.created_by)
         })));
-        console.log('[TECH_DBG] fetchJobs enriched:', enriched.length, 'tickets');
         return enriched;
     };
 
     // Fetch tickets that the current user has reported (for staff/technicians/porters who also report issues)
     const fetchReportedTickets = async () => {
-        console.log('[TECH_DBG] fetchReportedTickets, userId:', user?.id);
         const { data, error } = await supabase
             .from('tickets')
             .select(`
@@ -127,7 +116,6 @@ export default function TechnicianDashboard() {
             `)
             .eq('created_by', user.id)
             .order('created_at', { ascending: false });
-        console.log('[TECH_DBG] fetchReportedTickets result:', { dataLength: data?.length, error });
         if (error) throw error;
         const enriched = await Promise.all(data.map(async (ticket) => ({
             ...ticket,
@@ -220,11 +208,11 @@ export default function TechnicianDashboard() {
         }
     );
 
-    const mutateAll = () => {
+    const mutateAll = useCallback(() => {
         mutate();
         mutateReported();
         mutateCompleted();
-    };
+    }, [mutate, mutateReported, mutateCompleted]);
 
     const isWithinTimeframe = (dateString, timeframeSelection) => {
         if (timeframeSelection === 'All Time') return true;
@@ -284,7 +272,7 @@ export default function TechnicianDashboard() {
             if (timeoutId) clearTimeout(timeoutId);
             subscription.unsubscribe();
         };
-    }, [user, mutate, mutateReported, mutateCompleted, isPorter, isSRC, isStaff, userDepartment]);
+    }, [user, mutateAll, isPorter, isSRC, isStaff, userDepartment]);
 
     // Fetch satisfaction metrics for technicians
     useEffect(() => {
@@ -389,6 +377,7 @@ export default function TechnicianDashboard() {
             if (proofPreview) URL.revokeObjectURL(proofPreview);
             setProofPreview(null);
         } catch (err) {
+            console.error('submitResolution error:', err);
             toast.error('Failed to submit resolution');
         } finally {
             setIsUploadingProof(false);
@@ -480,16 +469,6 @@ export default function TechnicianDashboard() {
             mutate(previousJobs, false); // Rollback
         }
     };
-
-    // Debug: log state changes
-    console.log('[TECH_DBG] Render state:', { 
-        jobsCount: jobs?.length, 
-        reportedCount: reportedTickets?.length, 
-        isLoading,
-        jobsErr: jobsError?.message,
-        reportedErr: reportedError?.message,
-        activeTab
-    });
 
     if (isLoading && !jobs.length && !reportedTickets.length) return <Loader variant="technician" />;
 

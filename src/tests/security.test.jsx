@@ -32,9 +32,11 @@ const TestWrapper = ({ children }) => (
 
 describe('Security Tests', () => {
   beforeEach(() => {
-    // Clear sessionStorage before each test
-    sessionStorage.clear();
-    localStorage.clear();
+    // Clear storage before each test. Use window.* explicitly: Node 22+ ships
+    // its own experimental `localStorage` global that shadows jsdom's and
+    // lacks clear() unless --localstorage-file is set.
+    window.sessionStorage.clear();
+    window.localStorage.clear();
 
     // Default auth state for pages that require anonymous users (e.g., Login)
     authState.user = null;
@@ -117,7 +119,8 @@ describe('Security Tests', () => {
 
       // Verify login form elements exist
       expect(screen.getByLabelText(/Email or ID Number/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/Password/i)).toBeInTheDocument();
+      // Exact match: /Password/i would also match the "Show password" toggle's aria-label
+      expect(screen.getByLabelText(/^Password$/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Sign In/i })).toBeInTheDocument();
     });
 
@@ -129,7 +132,7 @@ describe('Security Tests', () => {
       );
 
       const identifierInput = screen.getByLabelText(/Email or ID Number/i);
-      const passwordInput = screen.getByLabelText(/Password/i);
+      const passwordInput = screen.getByLabelText(/^Password$/i);
       const submitButton = screen.getByRole('button', { name: /Sign In/i });
 
       // Test form submission

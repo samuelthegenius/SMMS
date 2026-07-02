@@ -115,6 +115,20 @@ export default function UserDashboard() {
         };
     }, [user, mutate]);
 
+    // Auto-open a ticket's details modal when navigated here with state
+    // (e.g. "View Existing Report" from the duplicate warning in TicketForm)
+    useEffect(() => {
+        const openTicketId = location.state?.openTicketId;
+        if (!openTicketId || tickets.length === 0) return;
+        const ticket = tickets.find(t => t.id === openTicketId);
+        if (ticket) {
+            setModalTab('details');
+            setSelectedTicket(ticket);
+        }
+        // Clear the state so back/refresh doesn't reopen the modal
+        window.history.replaceState({}, '');
+    }, [tickets, location.state]);
+
     const handleVerification = async (ticketId, isApproved, reason = null) => {
         const previousTickets = [...tickets];
         

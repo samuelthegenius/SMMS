@@ -144,7 +144,7 @@ serve(async (req: Request) => {
                 const { data, error: _error } = await supabase
                     .from('profiles')
                     .select('email')
-                    .eq('role', 'admin')
+                    .eq('role', 'it_admin')
                     .limit(1)
                     .single()
                 return data?.email || 'admin@mtu.edu.ng';

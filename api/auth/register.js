@@ -99,11 +99,14 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid access code. Please check and try again.' });
 
   // ── Step 2: Check email not already in use ──────────────────────────────────
-  const { data: existingAuthUsers } = await supabaseAdmin.auth.admin.listUsers();
-  const emailTaken = existingAuthUsers?.users?.some(
-    u => u.email?.toLowerCase() === email.toLowerCase(),
-  );
-  if (emailTaken)
+  // (listUsers() only returns the first page, so it can't be trusted for this.
+  // Every user has a profile row; createUser below also enforces uniqueness.)
+  const { data: existingEmail } = await supabaseAdmin
+    .from('profiles')
+    .select('id')
+    .ilike('email', email.replace(/([%_\\])/g, '\\$1'))
+    .maybeSingle();
+  if (existingEmail)
     return res.status(409).json({ error: 'An account with this email already exists. Please sign in instead.' });
 
   // ── Step 3: Check ID number not already in use ──────────────────────────────
@@ -127,8 +130,11 @@ export default async function handler(req, res) {
     user_metadata: { full_name: fullName, role, department: resolvedDepartment },
   });
 
-  if (authError)
+  if (authError) {
+    if (authError.code === 'email_exists' || authError.status === 422)
+      return res.status(409).json({ error: 'An account with this email already exists. Please sign in instead.' });
     return res.status(500).json({ error: 'Failed to create account. Please try again.' });
+  }
 
   const userId = authData.user.id;
 

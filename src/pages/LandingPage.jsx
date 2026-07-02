@@ -12,6 +12,13 @@ import { Clock, Sparkles, ArrowRight, CheckCircle, User, Building2, Shield } fro
 import Loader from '../components/Loader';
 import { useAuth } from '../contexts/useAuth';
 
+/** Current academic session label, e.g. "2025/2026" (sessions run Sept–Aug). */
+function academicSession() {
+    const now = new Date();
+    const startYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+    return `${startYear}/${startYear + 1}`;
+}
+
 export default function LandingPage() {
     const { user, initializing } = useAuth();
 
@@ -173,7 +180,7 @@ export default function LandingPage() {
                                     <CheckCircle className="h-6 w-6" />
                                 </div>
                                 <div>
-                                    <h3 className="text-xl font-bold mb-1">Ready for 2025 Academic Session</h3>
+                                    <h3 className="text-xl font-bold mb-1">Ready for the {academicSession()} Academic Session</h3>
                                     <p className="text-white/80 text-sm">Join thousands of students and staff already using MTU SMMS.</p>
                                 </div>
                             </div>

@@ -9,6 +9,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/tests/setup.js'],
     css: true,
+    // Only run this project's tests — never stray copies (tool worktrees, dist, etc.)
+    include: ['src/**/*.{test,spec}.{js,jsx,ts,tsx}'],
     coverage: {
       reporter: ['text', 'html', 'lcov'],
       exclude: [

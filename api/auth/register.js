@@ -88,6 +88,27 @@ export default async function handler(req, res) {
   if ((role === 'student' || role === 'porter') && !['male', 'female'].includes(gender))
     return res.status(400).json({ error: 'Gender is required for students and porters' });
 
+  // ── Step 0: Rate limit by client IP ─────────────────────────────────────────
+  // The access code check below is a guessable secret shared across every
+  // signer-up for a given role. Without a server-side limit here, an
+  // attacker with the (intentionally public) anon key could script unlimited
+  // guesses against it. This mirrors the existing check_rate_limit() RPC
+  // used elsewhere (e.g. get_email_by_id), keyed by IP since there's no
+  // account yet to key on.
+  const clientIp = (
+    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    req.socket?.remoteAddress ||
+    'unknown'
+  );
+  const { data: withinLimit, error: rateLimitError } = await supabaseAdmin.rpc('check_rate_limit', {
+    p_identifier: `register_${clientIp}`,
+    p_action: 'signup',
+    p_max_attempts: 5,
+    p_window_seconds: 600,
+  });
+  if (!rateLimitError && withinLimit === false)
+    return res.status(429).json({ error: 'Too many signup attempts. Please try again later.' });
+
   // ── Step 1: Validate access code ────────────────────────────────────────────
   const { data: codeRow } = await supabaseAdmin
     .from('role_access_codes')
